@@ -1,39 +1,45 @@
 # passportless-test
 
-Docker stack: **Laravel 13** backend + **Vue 3** frontend. DB = **SQLite**. No Redis.
+Docker stack: **Laravel 13** backend + **Vue 3** frontend + **nginx** gateway. DB = **SQLite**. No Redis. No host ports.
 
 ## Stack
 
-| Service   | Tech              | Port  | URL                     |
-|-----------|-------------------|-------|-------------------------|
-| backend   | Laravel 13 / PHP 8.4 | 8000 | http://localhost:8000  |
-| frontend  | Vue 3 + Vite      | 5173  | http://localhost:5173   |
+| Service  | Tech                 | Internal | Role                          |
+|----------|----------------------|----------|-------------------------------|
+| backend  | Laravel 13 / PHP 8.4 | 8000     | API                           |
+| frontend | Vue 3 + Vite         | 5173     | SPA                           |
+| app      | nginx                | 8080     | `/api` → backend, else → frontend |
+
+Traefik (via `docker-compose.override.yml`) routes host → `app:8080`.
 
 ## Quick start
 
 ```bash
-docker compose up --build
+# local override is gitignored — create/edit docker-compose.override.yml for Traefik
+docker compose up --build -d
 ```
 
-- API: http://localhost:8000  
-- SPA: http://localhost:5173  
-- Vite proxies `/api` → `backend:8000`
+- Public entry: Traefik Host `APP_DOMAIN` (default `passportless-test.rezonia.com`) → `app:8080`
+- `/api/*` → backend
+- everything else → frontend (Vite HMR websockets supported)
 
 ## Layout
 
 ```
 .
 ├── docker-compose.yml
+├── docker-compose.override.yml   # gitignored — Traefik labels
 ├── docker/
-│   ├── backend/     # Dockerfile + entrypoint
-│   └── frontend/    # Dockerfile + entrypoint
-├── backend/         # Laravel 13 app (SQLite: database/database.sqlite)
-└── frontend/        # Vue 3 (create-vue) app
+│   ├── backend/
+│   ├── frontend/
+│   └── nginx/default.conf
+├── backend/
+└── frontend/
 ```
 
 ## Notes
 
-- SQLite file: `backend/database/database.sqlite` (created/migrated on container start)
-- Backend entrypoint: `composer install` if needed, key gen, migrate
-- Frontend entrypoint: `npm install` if needed, then Vite dev server
-- No Redis / MySQL / Postgres services
+- No published host ports — access only via Traefik / docker network
+- SQLite: `backend/database/database.sqlite`
+- Stack name default: `passportless-test`
+- Override example ships as `docker-compose.override.yml` (ignored by git)
