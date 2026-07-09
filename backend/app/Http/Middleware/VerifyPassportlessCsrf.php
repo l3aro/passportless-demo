@@ -13,13 +13,17 @@ class VerifyPassportlessCsrf
         protected PassportlessCookieManager $cookies,
     ) {}
 
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $guard = null): Response
     {
         if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
             return $next($request);
         }
 
-        $cookieToken = $request->cookie($this->cookies->csrfCookieName());
+        $cookies = $guard !== null
+            ? $this->cookies->forGuard($guard)
+            : $this->cookies;
+
+        $cookieToken = $request->cookie($cookies->csrfCookieName());
         $headerToken = $request->header('X-CSRF-TOKEN');
 
         if (! is_string($cookieToken) || $cookieToken === ''

@@ -51,6 +51,41 @@ return [
             'http_only' => false,
         ],
 
-        'guards' => [],
+        'guards' => [
+            'passportless' => [
+                'access' => [
+                    'name' => 'passportless_access_token',
+                    'path' => '/',
+                    'http_only' => true,
+                ],
+                'refresh' => [
+                    'name' => 'passportless_refresh_token',
+                    'path' => '/api/auth/refresh',
+                    'http_only' => true,
+                ],
+                'csrf' => [
+                    'name' => 'passportless_csrf_token',
+                    'path' => '/',
+                    'http_only' => false,
+                ],
+            ],
+            'passportless-admin' => [
+                'access' => [
+                    'name' => 'passportless_admin_access_token',
+                    'path' => '/',
+                    'http_only' => true,
+                ],
+                'refresh' => [
+                    'name' => 'passportless_admin_refresh_token',
+                    'path' => '/api/auth/admin/refresh',
+                    'http_only' => true,
+                ],
+                'csrf' => [
+                    'name' => 'passportless_admin_csrf_token',
+                    'path' => '/',
+                    'http_only' => false,
+                ],
+            ],
+        ],
     ],
 ];

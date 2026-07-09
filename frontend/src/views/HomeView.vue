@@ -1,8 +1,10 @@
 <script setup>
 import { RouterLink } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { useStaffAuth } from '@/composables/useStaffAuth'
 
 const { isAuthenticated, user } = useAuth()
+const { isAuthenticated: isStaffAuthenticated, user: staff } = useStaffAuth()
 </script>
 
 <template>
@@ -12,14 +14,21 @@ const { isAuthenticated, user } = useAuth()
 
     <div class="card">
       <p v-if="isAuthenticated">
-        Signed in as <strong>{{ user.name }}</strong> ({{ user.email }}).
+        User signed in as <strong>{{ user.name }}</strong> ({{ user.email }}).
       </p>
-      <p v-else>You are a guest. Log in to open Profile.</p>
+      <p v-else>User guest. Log in to open Profile.</p>
+
+      <p v-if="isStaffAuthenticated">
+        Staff signed in as <strong>{{ staff.name }}</strong> ({{ staff.email }}).
+      </p>
+      <p v-else>Staff guest. Use Admin login for dashboard.</p>
 
       <nav class="links">
         <RouterLink to="/">Home</RouterLink>
         <RouterLink v-if="!isAuthenticated" to="/login">Login</RouterLink>
         <RouterLink v-if="isAuthenticated" to="/profile">Profile</RouterLink>
+        <RouterLink v-if="!isStaffAuthenticated" to="/admin/login">Admin login</RouterLink>
+        <RouterLink v-if="isStaffAuthenticated" to="/admin">Admin</RouterLink>
       </nav>
     </div>
   </section>

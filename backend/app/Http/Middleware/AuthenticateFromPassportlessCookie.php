@@ -13,12 +13,18 @@ class AuthenticateFromPassportlessCookie
         protected PassportlessCookieManager $cookies,
     ) {}
 
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $guard = null): Response
     {
-        if (! $request->bearerToken()) {
-            $accessToken = $request->cookie($this->cookies->accessCookieName());
+        $cookies = $guard !== null
+            ? $this->cookies->forGuard($guard)
+            : $this->cookies;
 
-            if (is_string($accessToken) && $accessToken !== '') {
+        $accessToken = $request->cookie($cookies->accessCookieName());
+
+        if (is_string($accessToken) && $accessToken !== '') {
+            // Guard-scoped middleware always prefers that guard's cookie so a
+            // concurrent user session does not shadow staff auth.
+            if ($guard !== null || ! $request->bearerToken()) {
                 $request->headers->set('Authorization', 'Bearer '.$accessToken);
             }
         }

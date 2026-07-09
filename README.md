@@ -41,16 +41,38 @@ docker compose up --build -d
 
 Package: `l3aro/passportless-for-laravel`. Access + refresh tokens live in **HttpOnly cookies** (never localStorage). Short access (15m), long refresh (30d), **rotate on refresh**.
 
+Two identity realms (separate models, guards, cookies):
+
+| Realm | Model | Guard | Cookie prefix | Vue routes |
+|-------|-------|-------|---------------|------------|
+| User | `User` | `passportless` | `passportless_*` | `/login`, `/profile` |
+| Staff | `Staff` | `passportless-admin` | `passportless_admin_*` | `/admin/login`, `/admin` |
+
+### User API
+
 | Method | Path | Notes |
 |--------|------|--------|
-| POST | `/api/auth/login` | sets access + refresh + CSRF cookies |
-| POST | `/api/auth/refresh` | rotates pair (refresh cookie path-scoped) |
-| POST | `/api/auth/logout` | revokes session; needs `X-CSRF-TOKEN` |
-| GET | `/api/auth/me` | requires access cookie |
+| POST | `/api/auth/login` | user cookies |
+| POST | `/api/auth/refresh` | refresh path-scoped |
+| POST | `/api/auth/logout` | needs `X-CSRF-TOKEN` from user CSRF cookie |
+| GET | `/api/auth/me` | `auth:passportless` |
 
-Seed users: `demo@example.com` / `password`, `admin@example.com` / `admin123`
+### Staff API
+
+| Method | Path | Notes |
+|--------|------|--------|
+| POST | `/api/auth/admin/login` | staff cookies |
+| POST | `/api/auth/admin/refresh` | admin refresh path-scoped |
+| POST | `/api/auth/admin/logout` | needs staff CSRF cookie header |
+| GET | `/api/auth/admin/me` | `auth:passportless-admin` |
+
+Seed:
+
+- Users: `demo@example.com` / `password`, `admin@example.com` / `admin123`
+- Staff: `staff@example.com` / `staff123`
 
 ```bash
+docker compose exec backend php artisan migrate --force
 docker compose exec backend php artisan db:seed --force
 ```
 

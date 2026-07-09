@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Staff;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -10,9 +11,6 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
         User::query()->updateOrCreate(
@@ -28,6 +26,14 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Admin User',
                 'password' => 'admin123',
+            ],
+        );
+
+        Staff::query()->updateOrCreate(
+            ['email' => 'staff@example.com'],
+            [
+                'name' => 'Staff Admin',
+                'password' => 'staff123',
             ],
         );
     }

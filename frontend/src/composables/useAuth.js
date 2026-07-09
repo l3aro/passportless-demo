@@ -17,12 +17,20 @@ async function bootstrap() {
 
   bootstrapPromise = (async () => {
     try {
-      let result = await apiRequest('/auth/me', { method: 'GET', skipRefresh: true })
+      let result = await apiRequest('/auth/me', {
+        method: 'GET',
+        skipRefresh: true,
+        realm: 'user',
+      })
 
       if (!result.ok) {
-        const refreshed = await refreshSession()
+        const refreshed = await refreshSession('user')
         if (refreshed.ok) {
-          result = await apiRequest('/auth/me', { method: 'GET', skipRefresh: true })
+          result = await apiRequest('/auth/me', {
+            method: 'GET',
+            skipRefresh: true,
+            realm: 'user',
+          })
         }
       }
 
@@ -48,6 +56,7 @@ export function useAuth() {
       body: { email, password },
       csrf: false,
       skipRefresh: true,
+      realm: 'user',
     })
 
     if (!result.ok) {
@@ -64,13 +73,13 @@ export function useAuth() {
 
   async function logout() {
     try {
-      await apiRequest('/auth/logout', { method: 'POST' })
+      await apiRequest('/auth/logout', { method: 'POST', realm: 'user' })
     } catch {}
     user.value = null
   }
 
   async function fetchMe() {
-    const result = await apiRequest('/auth/me', { method: 'GET' })
+    const result = await apiRequest('/auth/me', { method: 'GET', realm: 'user' })
     user.value = result.ok ? result.data?.user ?? null : null
     return user.value
   }

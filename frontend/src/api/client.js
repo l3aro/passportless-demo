@@ -1,5 +1,21 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
-const CSRF_COOKIE = 'passportless_csrf_token'
+
+export const AUTH_REALMS = {
+  user: {
+    csrfCookie: 'passportless_csrf_token',
+    refreshPath: '/auth/refresh',
+    loginPath: '/auth/login',
+    logoutPath: '/auth/logout',
+    mePath: '/auth/me',
+  },
+  staff: {
+    csrfCookie: 'passportless_admin_csrf_token',
+    refreshPath: '/auth/admin/refresh',
+    loginPath: '/auth/admin/login',
+    logoutPath: '/auth/admin/logout',
+    mePath: '/auth/admin/me',
+  },
+}
 
 function readCookie(name) {
   const match = document.cookie.match(
@@ -8,7 +24,7 @@ function readCookie(name) {
   return match ? decodeURIComponent(match[1]) : null
 }
 
-function buildHeaders(extra = {}, { csrf = false } = {}) {
+function buildHeaders(extra = {}, { csrf = false, realm = 'user' } = {}) {
   const headers = {
     Accept: 'application/json',
     'Content-Type': 'application/json',
@@ -16,7 +32,8 @@ function buildHeaders(extra = {}, { csrf = false } = {}) {
   }
 
   if (csrf) {
-    const token = readCookie(CSRF_COOKIE)
+    const config = AUTH_REALMS[realm] ?? AUTH_REALMS.user
+    const token = readCookie(config.csrfCookie)
     if (token) {
       headers['X-CSRF-TOKEN'] = token
     }
@@ -37,14 +54,19 @@ async function parseJson(response) {
   }
 }
 
-let refreshPromise = null
+const refreshPromises = {
+  user: null,
+  staff: null,
+}
 
-async function refreshSession() {
-  if (!refreshPromise) {
-    refreshPromise = fetch(`${API_BASE}/auth/refresh`, {
+async function refreshSession(realm = 'user') {
+  const config = AUTH_REALMS[realm] ?? AUTH_REALMS.user
+
+  if (!refreshPromises[realm]) {
+    refreshPromises[realm] = fetch(`${API_BASE}${config.refreshPath}`, {
       method: 'POST',
       credentials: 'include',
-      headers: buildHeaders(),
+      headers: buildHeaders({}, { realm }),
     })
       .then(async (response) => {
         const data = await parseJson(response)
@@ -54,11 +76,11 @@ async function refreshSession() {
         return { ok: true, status: response.status, data }
       })
       .finally(() => {
-        refreshPromise = null
+        refreshPromises[realm] = null
       })
   }
 
-  return refreshPromise
+  return refreshPromises[realm]
 }
 
 export async function apiRequest(path, options = {}) {
@@ -67,23 +89,29 @@ export async function apiRequest(path, options = {}) {
     body,
     csrf = method !== 'GET' && method !== 'HEAD',
     skipRefresh = false,
+    realm = 'user',
     headers: extraHeaders = {},
   } = options
+
+  const config = AUTH_REALMS[realm] ?? AUTH_REALMS.user
 
   const response = await fetch(`${API_BASE}${path}`, {
     method,
     credentials: 'include',
-    headers: buildHeaders(extraHeaders, { csrf }),
+    headers: buildHeaders(extraHeaders, { csrf, realm }),
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
 
-  if (response.status === 401 && !skipRefresh && path !== '/auth/refresh' && path !== '/auth/login') {
-    const refreshed = await refreshSession()
+  const isAuthEndpoint =
+    path === config.refreshPath || path === config.loginPath
+
+  if (response.status === 401 && !skipRefresh && !isAuthEndpoint) {
+    const refreshed = await refreshSession(realm)
     if (refreshed.ok) {
       const retry = await fetch(`${API_BASE}${path}`, {
         method,
         credentials: 'include',
-        headers: buildHeaders(extraHeaders, { csrf }),
+        headers: buildHeaders(extraHeaders, { csrf, realm }),
         body: body !== undefined ? JSON.stringify(body) : undefined,
       })
       const retryData = await parseJson(retry)
@@ -95,4 +123,11 @@ export async function apiRequest(path, options = {}) {
   return { ok: response.ok, status: response.status, data }
 }
 
-export { refreshSession, readCookie, CSRF_COOKIE, API_BASE }
+export {
+  refreshSession,
+  readCookie,
+  API_BASE,
+  AUTH_REALMS as REALMS,
+}
+
+export const CSRF_COOKIE = AUTH_REALMS.user.csrfCookie

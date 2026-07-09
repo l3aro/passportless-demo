@@ -1,11 +1,21 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { useStaffAuth } from '@/composables/useStaffAuth'
 
 const { isAuthenticated, user, logout } = useAuth()
+const {
+  isAuthenticated: isStaffAuthenticated,
+  user: staff,
+  logout: staffLogout,
+} = useStaffAuth()
 
 async function onLogout() {
   await logout()
+}
+
+async function onStaffLogout() {
+  await staffLogout()
 }
 </script>
 
@@ -19,6 +29,17 @@ async function onLogout() {
         <RouterLink v-if="isAuthenticated" to="/profile">Profile</RouterLink>
         <button v-if="isAuthenticated" type="button" class="ghost" @click="onLogout">
           Log out ({{ user.name }})
+        </button>
+        <span class="sep" aria-hidden="true">|</span>
+        <RouterLink v-if="!isStaffAuthenticated" to="/admin/login">Admin</RouterLink>
+        <RouterLink v-if="isStaffAuthenticated" to="/admin">Dashboard</RouterLink>
+        <button
+          v-if="isStaffAuthenticated"
+          type="button"
+          class="ghost admin"
+          @click="onStaffLogout"
+        >
+          Staff out ({{ staff.name }})
         </button>
       </nav>
     </header>
@@ -59,6 +80,10 @@ nav {
   gap: 0.75rem;
 }
 
+.sep {
+  color: var(--color-border, #ccc);
+}
+
 .ghost {
   background: none;
   border: none;
@@ -66,6 +91,10 @@ nav {
   font: inherit;
   color: hsla(160, 100%, 37%, 1);
   cursor: pointer;
+}
+
+.ghost.admin {
+  color: #1f4b99;
 }
 
 .ghost:hover {
