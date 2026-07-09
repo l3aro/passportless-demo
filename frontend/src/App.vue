@@ -1,47 +1,74 @@
 <script setup>
-import HelloWorld from './components/HelloWorld.vue'
-import TheWelcome from './components/TheWelcome.vue'
+import { RouterLink, RouterView } from 'vue-router'
+import { useAuth } from '@/composables/useAuth'
+
+const { isAuthenticated, user, logout } = useAuth()
+
+function onLogout() {
+  logout()
+}
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="./assets/logo.svg" width="125" height="125" />
+  <div class="layout">
+    <header class="topbar">
+      <RouterLink class="brand" to="/">Passportless Test</RouterLink>
+      <nav>
+        <RouterLink to="/">Home</RouterLink>
+        <RouterLink v-if="!isAuthenticated" to="/login">Login</RouterLink>
+        <RouterLink v-if="isAuthenticated" to="/profile">Profile</RouterLink>
+        <button v-if="isAuthenticated" type="button" class="ghost" @click="onLogout">
+          Log out ({{ user.name }})
+        </button>
+      </nav>
+    </header>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-    </div>
-  </header>
-
-  <main>
-    <TheWelcome />
-  </main>
+    <main>
+      <RouterView />
+    </main>
+  </div>
 </template>
 
 <style scoped>
-header {
-  line-height: 1.5;
+.layout {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
 }
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border, #e5e5e5);
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
+.brand {
+  font-weight: 700;
+  color: inherit;
+}
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
 
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
+.ghost {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: hsla(160, 100%, 37%, 1);
+  cursor: pointer;
+}
+
+.ghost:hover {
+  text-decoration: underline;
 }
 </style>

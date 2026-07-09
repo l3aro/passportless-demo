@@ -2,18 +2,19 @@ import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    vue(),
-    vueDevTools(),
-  ],
+  plugins: [vue()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      vue: 'vue/dist/vue.runtime.esm-bundler.js',
     },
+    dedupe: ['vue', 'vue-router'],
+  },
+  optimizeDeps: {
+    include: ['vue', 'vue-router'],
   },
   server: {
     host: '0.0.0.0',
@@ -22,6 +23,9 @@ export default defineConfig({
     allowedHosts: true,
     watch: {
       usePolling: true,
+    },
+    headers: {
+      'Cache-Control': 'no-store',
     },
     proxy: {
       '/api': {
