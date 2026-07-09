@@ -37,6 +37,25 @@ docker compose up --build -d
 └── frontend/
 ```
 
+## Auth (Passportless cookie SPA)
+
+Package: `l3aro/passportless-for-laravel`. Access + refresh tokens live in **HttpOnly cookies** (never localStorage). Short access (15m), long refresh (30d), **rotate on refresh**.
+
+| Method | Path | Notes |
+|--------|------|--------|
+| POST | `/api/auth/login` | sets access + refresh + CSRF cookies |
+| POST | `/api/auth/refresh` | rotates pair (refresh cookie path-scoped) |
+| POST | `/api/auth/logout` | revokes session; needs `X-CSRF-TOKEN` |
+| GET | `/api/auth/me` | requires access cookie |
+
+Seed users: `demo@example.com` / `password`, `admin@example.com` / `admin123`
+
+```bash
+docker compose exec backend php artisan db:seed --force
+```
+
+Env (minutes): `PASSPORTLESS_ACCESS_TOKEN_EXPIRATION=15`, `PASSPORTLESS_REFRESH_TOKEN_EXPIRATION=43200`
+
 ## Notes
 
 - No published host ports — access only via Traefik / docker network

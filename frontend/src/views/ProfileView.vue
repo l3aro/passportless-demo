@@ -5,8 +5,8 @@ import { useAuth } from '@/composables/useAuth'
 const { user, logout } = useAuth()
 const router = useRouter()
 
-function onLogout() {
-  logout()
+async function onLogout() {
+  await logout()
   router.push({ name: 'login' })
 }
 </script>

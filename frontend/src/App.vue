@@ -4,8 +4,8 @@ import { useAuth } from '@/composables/useAuth'
 
 const { isAuthenticated, user, logout } = useAuth()
 
-function onLogout() {
-  logout()
+async function onLogout() {
+  await logout()
 }
 </script>
 

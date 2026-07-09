@@ -16,9 +16,9 @@ function fillTestUser(u) {
   error.value = ''
 }
 
-function onSubmit() {
+async function onSubmit() {
   error.value = ''
-  const result = login(email.value.trim(), password.value)
+  const result = await login(email.value.trim(), password.value)
   if (!result.ok) {
     error.value = result.error
     return

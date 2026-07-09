@@ -28,8 +28,13 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach((to) => {
-  const { isAuthenticated } = useAuth()
+router.beforeEach(async (to) => {
+  const { isAuthenticated, bootstrap, bootstrapped } = useAuth()
+
+  if (!bootstrapped.value) {
+    await bootstrap()
+  }
+
   const access = to.meta.access
 
   if (access === 'guest' && isAuthenticated.value) {

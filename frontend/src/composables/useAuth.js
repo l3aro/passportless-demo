@@ -1,54 +1,88 @@
 import { computed, ref } from 'vue'
+import { apiRequest, refreshSession } from '@/api/client'
 
-const STORAGE_KEY = 'passportless-test-auth'
+const user = ref(null)
+const bootstrapped = ref(false)
+let bootstrapPromise = null
 
 const TEST_USERS = [
-  { id: 1, email: 'demo@example.com', password: 'password', name: 'Demo User' },
-  { id: 2, email: 'admin@example.com', password: 'admin123', name: 'Admin User' },
+  { email: 'demo@example.com', password: 'password', name: 'Demo User' },
+  { email: 'admin@example.com', password: 'admin123', name: 'Admin User' },
 ]
 
-function loadStoredUser() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    return JSON.parse(raw)
-  } catch {
-    return null
+async function bootstrap() {
+  if (bootstrapPromise) {
+    return bootstrapPromise
   }
-}
 
-const user = ref(loadStoredUser())
+  bootstrapPromise = (async () => {
+    try {
+      let result = await apiRequest('/auth/me', { method: 'GET', skipRefresh: true })
+
+      if (!result.ok) {
+        const refreshed = await refreshSession()
+        if (refreshed.ok) {
+          result = await apiRequest('/auth/me', { method: 'GET', skipRefresh: true })
+        }
+      }
+
+      user.value = result.ok ? result.data?.user ?? null : null
+    } catch {
+      user.value = null
+    } finally {
+      bootstrapped.value = true
+    }
+
+    return user.value
+  })()
+
+  return bootstrapPromise
+}
 
 export function useAuth() {
   const isAuthenticated = computed(() => user.value !== null)
 
-  function login(email, password) {
-    const found = TEST_USERS.find(
-      (u) => u.email === email && u.password === password,
-    )
-    if (!found) {
-      return { ok: false, error: 'Invalid email or password' }
+  async function login(email, password) {
+    const result = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: { email, password },
+      csrf: false,
+      skipRefresh: true,
+    })
+
+    if (!result.ok) {
+      const message =
+        result.data?.errors?.email?.[0] ||
+        result.data?.message ||
+        'Invalid email or password'
+      return { ok: false, error: message }
     }
-    const session = { id: found.id, email: found.email, name: found.name }
-    user.value = session
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-    return { ok: true, user: session }
+
+    user.value = result.data?.user ?? null
+    return { ok: true, user: user.value }
   }
 
-  function logout() {
+  async function logout() {
+    try {
+      await apiRequest('/auth/logout', { method: 'POST' })
+    } catch {}
     user.value = null
-    localStorage.removeItem(STORAGE_KEY)
+  }
+
+  async function fetchMe() {
+    const result = await apiRequest('/auth/me', { method: 'GET' })
+    user.value = result.ok ? result.data?.user ?? null : null
+    return user.value
   }
 
   return {
     user,
     isAuthenticated,
+    bootstrapped,
+    bootstrap,
     login,
     logout,
-    testUsers: TEST_USERS.map(({ email, password, name }) => ({
-      email,
-      password,
-      name,
-    })),
+    fetchMe,
+    testUsers: TEST_USERS,
   }
 }
