@@ -1,7 +1,5 @@
 <?php
 
-use App\Http\Middleware\AuthenticateFromPassportlessCookie;
-use App\Http\Middleware\VerifyPassportlessCsrf;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
@@ -27,21 +25,6 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleCors::class,
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
-            AuthenticateFromPassportlessCookie::class,
-        ]);
-
-        $middleware->prependToPriorityList(
-            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
-            prepend: AuthenticateFromPassportlessCookie::class,
-        );
-        $middleware->prependToPriorityList(
-            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
-            prepend: VerifyPassportlessCsrf::class,
-        );
-
-        $middleware->alias([
-            'passportless.cookie' => AuthenticateFromPassportlessCookie::class,
-            'passportless.csrf' => VerifyPassportlessCsrf::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

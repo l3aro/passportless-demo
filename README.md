@@ -39,7 +39,12 @@ docker compose up --build -d
 
 ## Auth (Passportless cookie SPA)
 
-Package: `l3aro/passportless-for-laravel`. Access + refresh tokens live in **HttpOnly cookies** (never localStorage). Short access (15m), long refresh (30d), **rotate on refresh**.
+Package: `l3aro/passportless-for-laravel` **^1.1.3**. Access + refresh tokens live in **HttpOnly cookies** (never localStorage). Short access (15m), long refresh (30d), **rotate on refresh**.
+
+Host app uses package built-ins only:
+
+- **Cookie auth**: guard reads access cookie when no `Authorization: Bearer` (no host cookie middleware)
+- **CSRF**: package alias `passportless.csrf` / `passportless.csrf:passportless-admin` on unsafe cookie writes
 
 Two identity realms (separate models, guards, cookies):
 
