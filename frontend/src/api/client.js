@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api'
+export const API_BASE = import.meta.env.VITE_API_URL || '/api'
 
 export const AUTH_REALMS = {
   user: {
@@ -19,7 +19,7 @@ export const AUTH_REALMS = {
 
 function readCookie(name) {
   const match = document.cookie.match(
-    new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'),
+    new RegExp(`(?:^|; )${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}=([^;]*)`),
   )
   return match ? decodeURIComponent(match[1]) : null
 }
@@ -59,6 +59,8 @@ const refreshPromises = {
   staff: null,
 }
 
+export const CSRF_COOKIE = AUTH_REALMS.user.csrfCookie
+
 async function refreshSession(realm = 'user') {
   const config = AUTH_REALMS[realm] ?? AUTH_REALMS.user
 
@@ -66,7 +68,7 @@ async function refreshSession(realm = 'user') {
     refreshPromises[realm] = fetch(`${API_BASE}${config.refreshPath}`, {
       method: 'POST',
       credentials: 'include',
-      headers: buildHeaders({}, { realm }),
+      headers: buildHeaders({}, { csrf: true, realm }),
     })
       .then(async (response) => {
         const data = await parseJson(response)
@@ -124,10 +126,7 @@ export async function apiRequest(path, options = {}) {
 }
 
 export {
-  refreshSession,
-  readCookie,
-  API_BASE,
   AUTH_REALMS as REALMS,
+  readCookie,
+  refreshSession,
 }
-
-export const CSRF_COOKIE = AUTH_REALMS.user.csrfCookie

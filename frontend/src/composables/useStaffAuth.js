@@ -66,7 +66,7 @@ export function useStaffAuth() {
       return { ok: false, error: message }
     }
 
-    staff.value = result.data?.user ?? null
+    staff.value = await fetchMe()
     return { ok: true, user: staff.value }
   }
 

@@ -67,7 +67,7 @@ export function useAuth() {
       return { ok: false, error: message }
     }
 
-    user.value = result.data?.user ?? null
+    user.value = await fetchMe()
     return { ok: true, user: user.value }
   }
 
