@@ -51,7 +51,7 @@ router.beforeEach(async (to) => {
     const { isAuthenticated, bootstrap, bootstrapped } = useStaffAuth()
 
     if (!bootstrapped.value) {
-      await bootstrap()
+      await bootstrap({ allowRefresh: access === 'auth' || access === 'admin-auth' })
     }
 
     if (access === 'admin-guest' && isAuthenticated.value) {
@@ -68,7 +68,7 @@ router.beforeEach(async (to) => {
   const { isAuthenticated, bootstrap, bootstrapped } = useAuth()
 
   if (!bootstrapped.value) {
-    await bootstrap()
+    await bootstrap({ allowRefresh: access === 'auth' || access === 'admin-auth' })
   }
 
   if (access === 'guest' && isAuthenticated.value) {

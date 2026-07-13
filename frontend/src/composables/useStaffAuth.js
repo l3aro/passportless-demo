@@ -9,7 +9,7 @@ const TEST_STAFF = [
   { email: 'staff@example.com', password: 'staff123', name: 'Staff Admin' },
 ]
 
-async function bootstrap() {
+async function bootstrap({ allowRefresh = false } = {}) {
   if (bootstrapPromise) {
     return bootstrapPromise
   }
@@ -22,7 +22,7 @@ async function bootstrap() {
         realm: 'staff',
       })
 
-      if (!result.ok) {
+      if (allowRefresh && !result.ok) {
         const refreshed = await refreshSession('staff')
         if (refreshed.ok) {
           result = await apiRequest('/auth/admin/me', {
