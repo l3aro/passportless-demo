@@ -1,6 +1,6 @@
 # passportless-test
 
-Docker stack: **Laravel 13** backend + **Vue 3** frontend + **nginx** gateway. DB = **SQLite**. No Redis. No host ports.
+Docker stack: **Laravel 13** backend + **Vue 3** frontend + **nginx** gateway. DB = **SQLite**. Base compose publishes no host ports; choose an access option below.
 
 ## Stack
 
@@ -10,25 +10,60 @@ Docker stack: **Laravel 13** backend + **Vue 3** frontend + **nginx** gateway. D
 | frontend | Vue 3 + Vite         | 5173     | SPA                           |
 | app      | nginx                | 8080     | `/api` → backend, else → frontend |
 
-Traefik (via `docker-compose.override.yml`) routes host → `app:8080`.
+Access the app through either Traefik or a direct host-port mapping. The base compose file intentionally publishes no host ports.
 
 ## Quick start
 
+Prerequisites:
+
+- Docker Engine and Docker Compose v2
+- A working Traefik instance on the `traefik_proxy` network (Traefik option only)
+
+After starting the stack with either access option, initialize the local login accounts:
+
 ```bash
-# local override is gitignored — create/edit docker-compose.override.yml for Traefik
+docker compose exec backend php artisan migrate --force
+docker compose exec backend php artisan db:seed --force
+```
+
+### Option A: Traefik
+
+Use this when Traefik already routes Docker services. The example is generic and contains no deployment-specific credentials or database data:
+
+```bash
+cp docker-compose.override.example.yml docker-compose.override.yml
+APP_DOMAIN=passportless.localhost docker compose up --build -d
+```
+
+Open `http://passportless.localhost`. For another hostname, set `APP_DOMAIN` and point DNS (or `/etc/hosts`) at the Traefik host. Do not use this option without a running Traefik instance attached to `traefik_proxy`.
+
+### Option B: map the app port directly
+
+Use this when Traefik is unavailable. Create the gitignored `docker-compose.override.yml` with:
+
+```yaml
+services:
+  app:
+    ports:
+      - "${APP_PORT:-8080}:8080"
+```
+
+Then start the stack:
+
+```bash
 docker compose up --build -d
 ```
 
-- Public entry: Traefik Host `APP_DOMAIN` (default `passportless-test.rezonia.com`) → `app:8080`
-- `/api/*` → backend
-- everything else → frontend (Vite HMR websockets supported)
+Open `http://localhost:8080`. Set `APP_PORT` to another free host port when needed, for example `APP_PORT=8181 docker compose up -d`.
+
+Choose one access option at a time. If you already have a Traefik override, replace it with the port-mapping override or remove it before using Option B.
 
 ## Layout
 
 ```
 .
 ├── docker-compose.yml
-├── docker-compose.override.yml   # gitignored — Traefik labels
+├── docker-compose.override.example.yml # copy to docker-compose.override.yml for Traefik
 ├── docker/
 │   ├── backend/
 │   ├── frontend/
@@ -87,7 +122,10 @@ Env (minutes): `PASSPORTLESS_ACCESS_TOKEN_EXPIRATION=15`, `PASSPORTLESS_REFRESH_
 
 ## Notes
 
-- No published host ports — access only via Traefik / docker network
+- Base compose publishes no host ports. Use Traefik or the direct port-mapping option above.
 - SQLite: `backend/database/database.sqlite`
 - Stack name default: `passportless-test`
-- Override example ships as `docker-compose.override.yml` (ignored by git)
+- Override template: `docker-compose.override.example.yml` (copy it to the ignored `docker-compose.override.yml`)
+- The nginx gateway waits for healthy backend/frontend services and restarts automatically after Docker daemon or host recovery.
+- The scheduler service runs Laravel scheduled tasks, including stale Passportless token pruning.
+- If a daemon restart leaves a service stopped, rerun `docker compose up -d`; health checks ensure the gateway starts only after its upstreams are ready.

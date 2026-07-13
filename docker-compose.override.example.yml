@@ -1,0 +1,17 @@
+services:
+  app:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${STACK_NAME:-passportless-test}-web.rule=Host(`${APP_DOMAIN:-passportless.localhost}`)
+      - traefik.http.routers.${STACK_NAME:-passportless-test}-web.entrypoints=web
+      - traefik.http.routers.${STACK_NAME:-passportless-test}-web.tls=false
+      - traefik.docker.network=traefik_proxy
+      - traefik.http.services.${STACK_NAME:-passportless-test}-web.loadbalancer.server.port=8080
+    networks:
+      - traefik_proxy
+    environment:
+      VITE_PORT: ${VITE_PORT:-5173}
+
+networks:
+  traefik_proxy:
+    external: true
