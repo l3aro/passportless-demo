@@ -1,5 +1,7 @@
 # passportless-test
 
+This repository is a demo and integration-test application for [Passportless for Laravel](https://github.com/l3aro/passportless-for-laravel), a passwordless authentication package for Laravel applications. It provides a runnable Laravel API, Vue SPA, and Docker-based development environment for testing the package end to end.
+
 Docker stack: **Laravel 13** backend + **Vue 3** frontend + **nginx** gateway. DB = **SQLite**. Base compose publishes no host ports; choose an access option below.
 
 ## Stack
